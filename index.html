@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bharat's Heartbeat: Independence Day Special</title>
+    <style>
+        /* General Reset & Body Styles */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', 'Arial', 'Segoe UI', sans-serif;
+            background-color: #000;
+            color: #fff;
+            overflow: hidden; /* Prevent scrollbars due to animations */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            perspective: 1200px;
+            /* Initial loading message style */
+            font-size: 3vw;
+            color: #FFD700;
+            opacity: 1; /* Initially visible for loading message */
+            transition: opacity 0.3s ease-out; /* Faster fade out for loading message */
+        }
+
+        /* Language Selection Screen */
+        #languageSelection {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.98);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0; /* Hidden initially, shown by JS */
+            transition: opacity 0.2s cubic-bezier(0.25, 0.8, 0.25, 1); /* Faster transition */
+            /* display: none; will be set by JS initially */
+        }
+
+        #languageSelection.visible {
+            opacity: 1;
+        }
+
+        #languageSelection.hidden {
+            opacity: 0;
+            pointer-events: none; /* Make it unclickable when fading out */
+        }
+
+        #languageSelection h2 {
+            font-size: clamp(24px, 3.5vw, 40px); /* Responsive font size */
+            color: #FFD700;
+            margin-bottom: 40px;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.7), 0 0 25px rgba(255, 215, 0, 0.4);
+            letter-spacing: 1px;
+            padding: 0 20px; /* Add padding for smaller screens */
+        }
+
+        .language-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 80%;
+            gap: 12px; /* Use gap for spacing */
+        }
+
+        .language-buttons button {
+            background-color: #138808;
+            color: white;
+            border: none;
+            padding: 15px 25px; /* Adjusted padding */
+            font-size: clamp(16px, 1.8vw, 24px); /* Responsive font size */
+            cursor: pointer;
+            border-radius: 10px;
+            transition: background-color 0.2s ease, transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.2s ease;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            min-width: 160px; /* Adjusted min-width */
+            flex-grow: 1; /* Allow buttons to grow */
+            will-change: transform, background-color, box-shadow;
+        }
+
+        .language-buttons button:hover {
+            background-color: #FF9933;
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.7), 0 0 20px rgba(255,153,51,0.6);
+        }
+
+        .language-buttons button.selected {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.8), 0 0 15px rgba(0,0,0,0.5);
+            transform: scale(1.05); /* Slightly less aggressive scale for selected */
+            border: 3px solid #fff;
+        }
+
+        /* Main Content Container (starts hidden) */
+        .main-content {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background: linear-gradient(180deg, rgba(255,153,51,0.08) 0%, rgba(255,255,255,0.03) 50%, rgba(19,136,8,0.08) 100%);
+            /* display: none; will be set by JS initially */
+        }
+
+        .main-content.active {
+            opacity: 1;
+        }
+
+        /* Text Styles & Animations */
+        .text-overlay {
+            position: absolute;
+            width: 90%;
+            max-width: 900px;
+            z-index: 10;
+            pointer-events: none;
+            will-change: opacity, transform;
+        }
+
+        .text-overlay h1, .text-overlay p {
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            text-rendering: optimizeLegibility;
+        }
+
+        .text-overlay h1 {
+            font-size: clamp(32px, 4.8vw, 60px); /* Responsive font size */
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+            color: #FFD700;
+            text-shadow: 0 0 18px rgba(255, 215, 0, 0.8), 0 0 35px rgba(255, 215, 0, 0.5);
+        }
+
+        .text-overlay p {
+            font-size: clamp(18px, 2.5vw, 30px); /* Responsive font size */
+            color: #E0E0E0;
+            line-height: 1.5;
+        }
+
+        .text-overlay.visible h1, .text-overlay.visible p {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Text textures (simulated) */
+        .gold-text {
+            background: linear-gradient(to right, #FFD700, #FFA500, #FFD700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: #FFD700; /* Fallback */
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+        }
+
+        .radiant-text {
+            color: #fff;
+            text-shadow: 0 0 12px rgba(255,255,255,0.9), 0 0 25px rgba(255,255,255,0.5);
+        }
+
+        /* Indian Flag Styles */
+        .flag-container {
+            position: absolute;
+            width: 55vw;
+            max-width: 650px;
+            height: calc(55vw * 2 / 3);
+            max-height: 433px;
+            opacity: 0;
+            transform: scale(0.6) translateY(60px) rotateY(0deg);
+            transition: opacity 0.8s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 5;
+            transform-style: preserve-3d;
+            box-shadow: 0 0 40px rgba(0,0,0,0.6);
+            border-radius: 8px;
+            will-change: transform, opacity;
+            /* Default position for full-screen flag */
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            right: unset; /* Ensure no conflict with right property */
+        }
+
+        .flag-container.visible {
+            opacity: 1;
+            animation: flagWave 3.5s ease-in-out infinite alternate;
+        }
+        /* Specific state for repositioned flag when CTA is active */
+        .flag-container.repositioned {
+            width: clamp(120px, 30vw, 300px); /* Smaller, fixed size for repositioned */
+            height: calc(clamp(120px, 30vw, 300px) * 2 / 3);
+            top: 5vh; /* Adjust vertical position */
+            right: 5vw; /* Adjust horizontal position */
+            left: unset; /* Remove left positioning */
+            transform: none; /* Remove previous transforms */
+            animation: none; /* Stop waving */
+            opacity: 1; /* Ensure it's visible */
+        }
+
+
+        .flag-pole {
+            position: absolute;
+            left: -15px;
+            top: -20px;
+            bottom: -20px;
+            width: 15px;
+            background: linear-gradient(to bottom, #A9A9A9, #696969, #A9A9A9);
+            border-radius: 5px;
+            z-index: 4;
+            box-shadow: -8px 0 20px rgba(0,0,0,0.6);
+            transform: translateX(0);
+            transition: transform 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .flag {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border-radius: 8px;
+            overflow: hidden;
+            transform-origin: left center;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.3);
+        }
+
+        .saffron, .white, .green {
+            height: 33.33%;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .saffron { background-color: #FF9933; }
+        .white { background-color: #FFFFFF; }
+        .green { background-color: #138808; }
+
+        .flag-part.fade-in { opacity: 1; }
+
+        /* Ashoka Chakra SVG Styles */
+        .chakra-svg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 28%;
+            height: 28%;
+            opacity: 0;
+            transition: opacity 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 6;
+            overflow: visible;
+            will-change: transform, opacity;
+        }
+
+        .chakra-svg.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            animation: chakraSpin 10s linear infinite;
+        }
+
+        .chakra-svg circle, .chakra-svg line {
+            fill: none;
+            stroke: #000080;
+            stroke-width: 2px;
+            filter: drop-shadow(0 0 6px rgba(0,0,128,0.9)) drop-shadow(0 0 12px rgba(0,0,128,0.6));
+            vector-effect: non-scaling-stroke;
+        }
+
+        .chakra-svg circle.outer {
+            stroke-width: 3px;
+        }
+        .chakra-svg circle.inner {
+            fill: #000080;
+            stroke: none;
+        }
+
+        /* Montage (Simulated with background image placeholder) */
+        .montage-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background-image: url('https://via.placeholder.com/1920x1080/000000/FFFFFF?text=Diverse+India+Montage'); /* Placeholder */
+            background-size: cover;
+            background-position: center;
+            filter: grayscale(100%) brightness(50%);
+            z-index: 2;
+            will-change: filter, opacity;
+        }
+
+        .montage-container.visible {
+            opacity: 1;
+            filter: grayscale(0%) brightness(100%);
+            animation: montageFade 8s linear forwards;
+        }
+
+        /* Call to Action */
+        .cta-container {
+            position: absolute;
+            z-index: 20;
+            opacity: 0;
+            transform: translateY(60px);
+            transition: opacity 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background-color: rgba(0,0,0,0.8);
+            padding: clamp(20px, 4vw, 35px) clamp(25px, 5vw, 45px); /* Responsive padding */
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(255,215,0,0.6);
+            border: 3px solid #FFD700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            will-change: opacity, transform, box-shadow;
+            max-width: 90%; /* Ensure it doesn't get too wide */
+            box-sizing: border-box; /* Include padding/border in width */
+        }
+
+        .cta-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .cta-text {
+            font-size: clamp(16px, 2.0vw, 24px); /* Responsive font size */
+            margin-bottom: 30px;
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255,215,0,0.8);
+            animation: pulseText 2s infinite alternate;
+            line-height: 1.4;
+            will-change: text-shadow;
+        }
+
+        .cta-buttons-wrapper {
+            display: flex;
+            flex-wrap: wrap; /* Allow wrapping */
+            justify-content: center;
+            gap: 20px; /* Use gap */
+            margin-top: 20px;
+        }
+
+        .cta-button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: clamp(12px, 1.8vw, 25px) clamp(20px, 3.5vw, 40px); /* Responsive padding */
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+            font-size: clamp(18px, 2.2vw, 28px); /* Responsive font size */
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 12px;
+            box-shadow: 0 6px 25px rgba(0,0,0,0.6);
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            border: none;
+            outline: none;
+            letter-spacing: 1px;
+            will-change: transform, box-shadow;
+            min-width: 180px; /* Ensure buttons are large enough */
+        }
+
+        .cta-button:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.8), 0 0 30px rgba(255,215,0,0.8);
+        }
+        .cta-button .button-text {
+            white-space: nowrap;
+        }
+
+
+        /* Social Share */
+        .share-container {
+            position: absolute;
+            bottom: 6vh;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 25;
+            opacity: 0;
+            transition: opacity 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            gap: 25px;
+            will-change: opacity, transform;
+        }
+
+        .share-container.visible {
+            opacity: 1;
+        }
+
+        .share-icon {
+            font-size: clamp(24px, 3.5vw, 40px); /* Responsive font size */
+            color: #fff;
+            text-decoration: none;
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: clamp(50px, 6vw, 80px); /* Responsive size */
+            height: clamp(50px, 6vw, 80px);
+            border-radius: 50%;
+            background-color: rgba(255,255,255,0.15);
+            box-shadow: 0 0 18px rgba(255,255,255,0.4);
+            text-shadow: 0 0 12px rgba(255,255,255,0.6);
+            font-weight: bold;
+            will-change: transform, box-shadow;
+        }
+
+        .share-icon:hover {
+            transform: translateY(-8px) scale(1.15);
+            box-shadow: 0 0 30px rgba(255,255,255,0.8);
+        }
+        .share-icon.whatsapp { background-color: #25D366; }
+        .share-icon.facebook { background-color: #1877F2; }
+        .share-icon.twitter { background-color: #1DA1F2; }
+
+
+        /* Keyframe Animations */
+        @keyframes flagWave {
+            0% { transform: scale(1) translateY(0) rotateY(0deg); }
+            50% { transform: scale(1) translateY(0) rotateY(6deg); }
+            100% { transform: scale(1) translateY(0) rotateY(0deg); }
+        }
+
+        @keyframes chakraSpin {
+            from { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+            to { transform: translate(-50%, -50%) rotate(360deg) scale(1); }
+        }
+
+        @keyframes pulseText {
+            0% { text-shadow: 0 0 10px rgba(255,215,0,0.8); }
+            100% { text-shadow: 0 0 20px rgba(255,215,0,0.9), 0 0 40px rgba(255,215,0,0.6); }
+        }
+
+        @keyframes montageFade {
+            0% { filter: grayscale(100%) brightness(50%); }
+            20% { filter: grayscale(50%) brightness(70%); }
+            100% { filter: grayscale(0%) brightness(100%); }
+        }
+
+        /* Responsive adjustments for specific screen sizes (more granular than original) */
+        @media (max-width: 768px) {
+            #languageSelection h2 { font-size: clamp(28px, 7vw, 38px); margin-bottom: 30px; }
+            .language-buttons button { font-size: clamp(18px, 3.8vw, 24px); padding: 10px 20px; min-width: 120px; }
+
+            .text-overlay h1 { font-size: clamp(40px, 9vw, 55px); margin-bottom: 10px; }
+            .text-overlay p { font-size: clamp(20px, 4.5vw, 28px); }
+
+            .flag-container { width: 85vw; height: calc(85vw * 2 / 3); max-width: none; max-height: none;}
+            .flag-container.repositioned {
+                width: clamp(100px, 35vw, 200px);
+                height: calc(clamp(100px, 35vw, 200px) * 2 / 3);
+                top: 2vh; /* More top space */
+                right: 2vw; /* More right space */
+            }
+
+            .cta-container {
+                padding: 20px 25px;
+                max-width: 95%; /* More room on small screens */
+            }
+            .cta-text { font-size: clamp(18px, 4.5vw, 24px); margin-bottom: 15px;}
+            .cta-button { padding: 15px 25px; font-size: clamp(20px, 5.5vw, 28px); min-width: unset; width: 100%;}
+            .cta-buttons-wrapper { flex-direction: column; gap: 10px; }
+
+            .share-container {
+                bottom: 3vh; /* Closer to bottom */
+                gap: 15px; /* Tighter spacing */
+            }
+            .share-icon { font-size: clamp(28px, 7vw, 40px); width: clamp(55px, 12vw, 75px); height: clamp(55px, 12vw, 75px); }
+        }
+
+        @media (max-width: 480px) {
+            #languageSelection h2 { font-size: clamp(24px, 8vw, 32px); margin-bottom: 20px; }
+            .language-buttons button { font-size: clamp(16px, 4.5vw, 20px); padding: 8px 15px; min-width: 100px; }
+
+            .text-overlay h1 { font-size: clamp(32px, 10vw, 45px); }
+            .text-overlay p { font-size: clamp(16px, 5vw, 24px); }
+
+            .flag-container { width: 90vw; height: calc(90vw * 2 / 3); }
+            .flag-container.repositioned {
+                width: clamp(90px, 40vw, 150px);
+                height: calc(clamp(90px, 40vw, 150px) * 2 / 3);
+            }
+
+            .cta-container { padding: 15px 20px; }
+            .cta-text { font-size: clamp(16px, 5vw, 20px); margin-bottom: 10px;}
+            .cta-button { font-size: clamp(18px, 6vw, 24px); padding: 12px 20px; }
+
+            .share-container { gap: 10px; }
+            .share-icon { font-size: clamp(24px, 8vw, 36px); width: clamp(45px, 14vw, 65px); height: clamp(45px, 14vw, 65px); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Initial Loading Message -->
+    <div id="loadingMessage">Loading experience...</div>
+
+    <!-- Language Selection Screen -->
+    <div id="languageSelection" style="display: none;">
+        <h2>Select Your Language / ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ</h2>
+        <div class="language-buttons">
+            <button data-lang="kn">ಕನ್ನಡ (Kannada)</button>
+            <button data-lang="en">English</button>
+            <button data-lang="hi">हिन्दी (Hindi)</button>
+            <button data-lang="ta">தமிழ் (Tamil)</button>
+            <button data-lang="te">తెలుగు (Telugu)</button>
+            <button data-lang="ml">മലയാളം (Malayalam)</button>
+            <button data-lang="bn">বাংলা (Bengali)</button>
+            <button data-lang="gu">ગુજરાતી (Gujarati)</button>
+            <button data-lang="pa">ਪੰਜਾਬੀ (Punjabi)</button>
+            <button data-lang="mr">मराठी (Marathi)</button>
+            <!-- Add more language buttons here as needed -->
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div class="main-content" id="mainContainer" style="display: none;">
+        <!-- Audio Elements -->
+        <!-- *********************************************************************************** -->
+        <!-- ********************************** ACTION REQUIRED ******************************** -->
+        <!-- *********************************************************************************** -->
+        <!-- IMPORTANT: YOU MUST REPLACE 'data:audio/mpeg;base64,SUQzBAAAAA...' with your        -->
+        <!--            ACTUAL Base64 encoded audio data or direct URLs to MP3/OGG files.        -->
+        <!--            These current values are SILENT STUBS for structural purposes only.      -->
+        <!--                                                                                     -->
+        <!-- HOW TO GET BASE64 AUDIO:                                                            -->
+        <!-- 1. Encode your MP3/OGG file to Base64 (many online tools can do this, search "audio to base64 encoder"). -->
+        <!-- 2. Copy the resulting Base64 string and paste it into the src attribute.           -->
+        <!--    Ensure the Base64 string is correct and does not contain line breaks.          -->
+        <!-- EXAMPLE (DO NOT COPY THIS AS IS, REPLACE WITH YOUR AUDIO):                      -->
+        <!-- <source src="data:audio/mpeg;base64,YOUR_ACTUAL_BASE64_AUDIO_DATA_HERE" type="audio/mpeg"> -->
+        <!-- KEEP AUDIO FILES AS SMALL AND OPTIMIZED AS POSSIBLE FOR FASTEST LOAD TIMES.      -->
+        <!-- *********************************************************************************** -->
+        <audio id="bgMusic" loop preload="auto">
+            <source src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2YzU4LjY1LjEwMAAAAAAAAAAAAAAA//tExAAAAFhGRUlMMrL+X6Y0kSVAz2cQzU4AAATwQ0lWkFBMxNTSyTkgAAAAxBTFBQICAAAAHgAAABYAAEwABAAAIAAAWQAACwAAAIAAAXAAAAkAAAaAAA=" type="audio/mpeg">
+        </audio>
+        <audio id="chimeSound" preload="auto">
+            <source src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2YzU4LjY1LjEwMAAAAAAAAAAAAAAA//tExAAAAFhGRUlMMrL+X6Y0kSVAz2cQzU4AAATwQ0lWkFBMxNTSyTkgAAAAxBTFBQICAAAAHgAAABYAAEwABAAAIAAAWQAACwAAAIAAAXAAAAkAAAaAAA=" type="audio/mpeg">
+        </audio>
+        <audio id="whooshSound" preload="auto">
+            <source src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2YzU4LjY1LjEwMAAAAAAAAAAAAAAA//tExAAAAFhGRUlMMrL+X6Y0kSVAz2cQzU4AAATwQ0lWkFBMxNTSyTkgAAAAxBTFBQICAAAAHgAAABYAAEwABAAAIAAAWQAACwAAAIAAAXAAAAkAAAaAAA=" type="audio/mpeg">
+        </audio>
+
+        <!-- Phase 1: Intro Text -->
+        <div class="text-overlay" id="introText">
+            <h1 class="gold-text"></h1>
+            <p class="radiant-text"></p>
+        </div>
+
+        <!-- Phase 2: Indian Flag -->
+        <div class="flag-container" id="flagContainer">
+             <div class="flag-pole"></div>
+            <div class="flag">
+                <div class="saffron flag-part" id="saffronStripe"></div>
+                <div class="white flag-part" id="whiteStripe"></div>
+                <div class="green flag-part" id="greenStripe"></div>
+                <!-- Ashoka Chakra SVG - Beautiful and Clear -->
+                <svg class="chakra-svg" id="chakra" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+                    <circle cx="50" cy="50" r="45" class="outer"/>
+                    <circle cx="50" cy="50" r="10" class="inner"/>
+                    <!-- 24 Spokes (lines) -->
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(0 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(15 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(30 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(45 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(60 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(75 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(90 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(105 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(120 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(135 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(150 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(165 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(180 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(195 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(210 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(225 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(240 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(255 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(270 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(285 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(300 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(315 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(330 50 50)"/>
+                    <line x1="50" y1="10" x2="50" y2="90" transform="rotate(345 50 50)"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Phase 3: Montage (Simulated with background image placeholder) -->
+        <div class="montage-container" id="montageContainer"></div>
+
+        <!-- Phase 4 & 5: Call to Action -->
+        <div class="cta-container" id="ctaContainer">
+            <p class="cta-text" id="ctaMessage"></p>
+            <div class="cta-buttons-wrapper">
+                <!-- All previous links removed, only one remains with the new URL -->
+                <a href="https://herringbucket.com/avnjdn9thi?key=d811bd3606f186f9f1e25e9ab884d24b" class="cta-button" target="_blank">
+                    <span class="button-text"></span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Phase 6: Share Options -->
+        <div class="share-container" id="shareContainer">
+            <a href="#" class="share-icon whatsapp" id="whatsappShare">WApp</a>
+            <a href="#" class="share-icon facebook" id="facebookShare">FB</a>
+            <a href="#" class="share-icon twitter" id="twitterShare">X</a>
+            <!-- Add more social media icons as needed -->
+        </div>
+    </div>
+
+    <script>
+        // --- Audio Stubs (REPLACE THESE WITH REAL AUDIO) ---
+        // These are very short, silent MP3 files encoded in Base64.
+        // They are for demonstration of the audio setup.
+        // For actual sound, replace the content after 'base64,' with your own encoded audio.
+        // IMPORTANT: Large Base64 audio can significantly increase initial page load size.
+        // For optimal performance, consider hosting audio files separately and using direct URLs,
+        // or ensure Base64 audio files are very small and highly optimized.
+        const silentMp3Stub = "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2YzU4LjY1LjEwMAAAAAAAAAAAAAAA//tExAAAAFhGRUlMMrL+X6Y0kSVAz2cQzU4AAATwQ0lWkFBMxNTSyTkgAAAAxBTFBQICAAAAHgAAABYAAEwABAAAIAAAWQAACwAAAIAAAXAAAAkAAAaAAA=";
+
+        // --- DOM Elements ---
+        const loadingMessage = document.getElementById('loadingMessage');
+        const languageSelectionScreen = document.getElementById('languageSelection');
+        const languageButtons = document.querySelectorAll('.language-buttons button');
+
+        const mainContainer = document.getElementById('mainContainer');
+        const introText = document.getElementById('introText');
+        const introTitle = introText.querySelector('h1');
+        const introParagraph = introText.querySelector('p');
+
+        const flagContainer = document.getElementById('flagContainer');
+        const saffronStripe = document.getElementById('saffronStripe');
+        const whiteStripe = document.getElementById('whiteStripe');
+        const greenStripe = document.getElementById('greenStripe');
+        const chakra = document.getElementById('chakra');
+
+        const montageContainer = document.getElementById('montageContainer');
+
+        const ctaContainer = document.getElementById('ctaContainer');
+        const ctaMessage = document.getElementById('ctaMessage');
+        // Now only one CTA button text element exists
+        const ctaButtonTexts = document.querySelectorAll('.cta-button .button-text');
+
+        const shareContainer = document.getElementById('shareContainer');
+        const whatsappShare = document.getElementById('whatsappShare');
+        const facebookShare = document.getElementById('facebookShare');
+        const twitterShare = document.getElementById('twitterShare');
+
+        const bgMusic = document.getElementById('bgMusic');
+        const chimeSound = document.getElementById('chimeSound');
+        const whooshSound = document.getElementById('whooshSound');
+
+        // Set audio sources - REMEMBER TO REPLACE THESE WITH REAL AUDIO DATA
+        bgMusic.src = `data:audio/mpeg;base64,${silentMp3Stub}`; // REPLACE with real music
+        chimeSound.src = `data:audio/mpeg;base64,${silentMp3Stub}`; // REPLACE with real chime
+        whooshSound.src = `data:audio/mpeg;base:64,${silentMp3Stub}`; // REPLACE with real whoosh
+
+        // --- Language Data ---
+        const languageData = {
+            'kn': { // Kannada (Default)
+                selectionPrompt: 'ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+                intro: {
+                    title: 'ಅಚಲ ಸಂಕಲ್ಪದ 76 ವರ್ಷಗಳು...',
+                    paragraph: 'ಸ್ವಾತಂತ್ರ್ಯದ ಅಮರ ಪರಂಪರೆಗೆ ಸಾಕ್ಷಿ, ನಮ್ಮ ಹೃದಯಗಳು ಒಂದಾಗಿ ಮಿಡಿಯುತ್ತವೆ.'
+                },
+                cta: {
+                    message: 'ಮೊದಲು, ಈ ಲಿಂಕ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ ಮತ್ತು ಹಿಂತಿರುಗಲು ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಹಿಂದಿನ ಬಟನ್ ಬಳಸಿ. ನೀವು ಪ್ರತಿ ಬಾರಿ ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ, ನಮ್ಮ ಅಭಿವೃದ್ಧಿಗೆ ಹಣವನ್ನು ನೀಡುತ್ತೀರಿ ಮತ್ತು ನಮ್ಮ ಭಾರತವನ್ನು ನಿಜವಾಗಿಯೂ ಬೆಂಬಲಿಸುತ್ತೀರಿ! ದಯವಿಟ್ಟು ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ ಹಿಂತಿರುಗಿ. ನಿಮ್ಮ ಸ್ನೇಹಿತರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಿ!',
+                    button: 'ಭಾರತವನ್ನು ಬೆಂಬಲಿಸಿ!'
+                },
+                share: {
+                    whatsapp: 'ವಾಟ್ಸಾಪ್',
+                    facebook: 'ಫೇಸ್ಬುಕ್',
+                    twitter: 'X'
+                },
+                final: 'ನಿಮ್ಮ ಹೆಮ್ಮೆಯನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಉತ್ಸಾಹವನ್ನು ಹರಡಿ! ಜೈ ಹಿಂದ್! 🇮🇳'
+            },
+            'en': { // English
+                selectionPrompt: 'Select Your Language',
+                intro: {
+                    title: '76 Years of Unyielding Spirit...',
+                    paragraph: 'Witness the immortal legacy of freedom, as our hearts beat as one.'
+                },
+                cta: {
+                    message: 'First, click this link and use your browser\'s back button to return. Each time you click, you are contributing funds for our development and truly supporting our India! Please come back as quickly as possible. Share with your friends to support!',
+                    button: 'Support India!'
+                },
+                share: {
+                    whatsapp: 'WhatsApp',
+                    facebook: 'Facebook',
+                    twitter: 'X'
+                },
+                final: 'Share Your Pride. Spread the Spirit! Jai Hind! 🇮🇳'
+            },
+            'hi': { // Hindi
+                selectionPrompt: 'अपनी भाषा चुनें',
+                intro: {
+                    title: 'अटूट भावना के 76 वर्ष...',
+                    paragraph: 'स्वतंत्रता की अमर विरासत के साक्षी बनें, हमारे दिल एक साथ धड़कते हैं।'
+                },
+                cta: {
+                    message: 'पहले, इस लिंक पर क्लिक करें और वापस आने के लिए अपने ब्राउज़र के बैक बटन का उपयोग करें। आपके हर क्लिक से हमारी उन्नति के लिए धन मिलता है और आप सचमुच हमारे भारत का समर्थन कर रहे हैं! कृपया जल्द से जल्द वापस आएं। अपने दोस्तों के साथ भी साझा करें!',
+                    button: 'भारत का समर्थन करें!'
+                },
+                share: {
+                    whatsapp: 'व्हाट्सएप',
+                    facebook: 'फेसबुक',
+                    twitter: 'एक्स'
+                },
+                final: 'अपनी शान साझा करें. भावना फैलाएं! जय हिन्द! 🇮🇳'
+            },
+            'ta': { // Tamil
+                selectionPrompt: 'உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்',
+                intro: {
+                    title: '76 ஆண்டுகள் தளராத உணர்வுடன்...',
+                    paragraph: 'சுதந்திரத்தின் அழியாத மரபுக்கு சாட்சி, நமது இதயங்கள் ஒன்றிணைந்து துடிக்கின்றன.'
+                },
+                cta: {
+                    message: 'முதலில், இந்த இணைப்பைக் கிளிக் செய்து திரும்பி வர உங்கள் உலாவியின் பின்செல் பொத்தானைப் பயன்படுத்தவும். நீங்கள் ஒவ்வொரு முறையும் கிளிக் செய்யும்போது, எங்கள் வளர்ச்சிக்கு நிதி அளித்து எங்கள் இந்தியாவிற்கு உண்மையாக ஆதரவளிக்கிறீர்கள்! தயவுசெய்து விரைவாகத் திரும்பி வரவும். உங்கள் நண்பர்களுக்கும் பகிரவும்!',
+                    button: 'இந்தியாவுக்கு ஆதரவு!'
+                },
+                share: {
+                    whatsapp: 'வாட்ஸ்அப்',
+                    facebook: 'பேஸ்புக்',
+                    twitter: 'X'
+                },
+                final: 'உங்கள் பெருமையைப் பகிருங்கள். உணர்வைப் பரப்புங்கள்! ஜெய் ஹிந்த்! 🇮🇳'
+            },
+            'te': { // Telugu
+                selectionPrompt: 'మీ భాషను ఎంచుకోండి',
+                intro: {
+                    title: '76 సంవత్సరాల అచంచల స్ఫూర్తి...',
+                    paragraph: 'స్వాతంత్ర్య వారసత్వాన్ని వీక్షించండి, మన హృదయాలు ఒకే విధంగా కొట్టుకుంటాయి.'
+                },
+                cta: {
+                    message: 'ముందుగా, ఈ లింక్‌ను క్లిక్ చేసి తిరిగి రావడానికి మీ బ్రౌజర్ యొక్క వెనుక బటన్‌ను ఉపయోగించండి. మీరు ప్రతిసారి క్లిక్ చేసినప్పుడు, మా అభివృద్ధికి నిధులు సమకూరుస్తారు మరియు మా భారతదేశానికి నిజంగా మద్దతు ఇస్తున్నారు! దయచేసి వీలైనంత త్వరగా తిరిగి రండి. మీ స్నేహితులకు కూడా భాగస్వామ్యం చేయండి!',
+                    button: 'భారతదేశానికి మద్దతు!'
+                },
+                share: {
+                    whatsapp: 'వాట్సాప్',
+                    facebook: 'ఫేస్‌బుక్',
+                    twitter: 'X'
+                },
+                final: 'మీ గర్వాన్ని పంచుకోండి. స్ఫూర్తిని వ్యాప్తి చేయండి! జై హింద్! 🇮🇳'
+            },
+            'ml': { // Malayalam
+                selectionPrompt: 'നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക',
+                intro: {
+                    title: '76 വർഷത്തെ അചഞ്ചലമായ ആത്മാവ്...',
+                    paragraph: 'സ്വാതന്ത്ര്യത്തിന്റെ അനശ്വര പാരമ്പര്യത്തിന് സാക്ഷി, നമ്മുടെ ഹൃദയങ്ങൾ ഒന്നായി സ്പന്ദിക്കുന്നു.'
+                },
+                cta: {
+                    message: 'ആദ്യം, ഈ ലിങ്കിൽ ക്ലിക്ക് ചെയ്ത് തിരികെ വരാൻ നിങ്ങളുടെ ബ്രൗസറിന്റെ ബാക്ക് ബട്ടൺ ഉപയോഗിക്കുക. നിങ്ങൾ ഓരോ തവണ ക്ലിക്കുചെയ്യുമ്പോഴും, ഞങ്ങളുടെ വികസനത്തിനായി ഫണ്ട് സംഭാവന ചെയ്യുകയും ഞങ്ങളുടെ ഇന്ത്യയെ യഥാർത്ഥത്തിൽ പിന്തുണയ്ക്കുകയും ചെയ്യുന്നു! ദയവായി എത്രയും പെട്ടെന്ന് തിരികെ വരിക. നിങ്ങളുടെ സുഹൃത്തുക്കളുമായും ഇത് പങ്കിടുക!',
+                    button: 'ഇന്ത്യയെ പിന്തുണയ്ക്കുക!'
+                },
+                share: {
+                    whatsapp: 'വാട്ട്‌സ്ആപ്പ്',
+                    facebook: 'ഫേസ്ബുക്ക്',
+                    twitter: 'X'
+                },
+                final: 'നിങ്ങളുടെ അഭിമാനം പങ്കിടുക. ആവേശം പ്രചരിപ്പിക്കുക! ജയ് ഹിന്ദ്! 🇮🇳'
+            },
+            'bn': { // Bengali
+                selectionPrompt: 'আপনার ভাষা নির্বাচন করুন',
+                intro: {
+                    title: '৭৬ বছরের অদম্য চেতনা...',
+                    paragraph: 'স্বাধীনতার অমর উত্তরাধিকারের সাক্ষী হন, আমাদের হৃদয় একসাথে স্পন্দিত হয়।'
+                },
+                cta: {
+                    message: 'প্রথমে, এই লিঙ্কটিতে ক্লিক করুন এবং ফিরে আসার জন্য আপনার ব্রাউজারের ব্যাক বাটন ব্যবহার করুন। আপনার প্রতিটি ক্লিকে আমাদের উন্নয়নের জন্য তহবিল আসে এবং আপনি সত্যিই আমাদের ভারতকে সমর্থন করছেন! অনুগ্রহ করে যত তাড়াতাড়ি সম্ভব ফিরে আসুন। আপনার বন্ধুদের সাথেও শেয়ার করুন!',
+                    button: 'ভারতকে সমর্থন করুন!'
+                },
+                share: {
+                    whatsapp: 'হোয়াটসঅ্যাপ',
+                    facebook: 'ফেসবুক',
+                    twitter: 'এক্স'
+                },
+                final: 'আপনার গর্ব ভাগ করুন। চেতনা ছড়িয়ে দিন! জয় হিন্দ! 🇮🇳'
+            },
+             'gu': { // Gujarati
+                selectionPrompt: 'તમારી ભાષા પસંદ કરો',
+                intro: {
+                    title: '76 વર્ષની અડગ ભાવના...',
+                    paragraph: 'સ્વતંત્રતાના અમર વારસાના સાક્ષી બનો, આપણા હૃદયો એક થઈને ધબકે છે.'
+                },
+                cta: {
+                    message: 'સૌ પ્રથમ, આ લિંક પર ક્લિક કરો અને પાછા આવવા માટે તમારા બ્રાઉઝરના પાછળના બટનનો ઉપયોગ કરો. તમે દરેક વખતે ક્લિક કરો છો, ત્યારે તમે અમારા વિકાસ માટે ભંડોળ ફાળવો છો અને ખરેખર અમારા ભારતને ટેકો આપો છો! કૃપા કરીને શક્ય તેટલી ઝડપથી પાછા આવો. તમારા મિત્રો સાથે પણ શેર કરો!',
+                    button: 'ભારતને ટેકો આપો!'
+                },
+                share: {
+                    whatsapp: 'વોટ્સએપ',
+                    facebook: 'ફેસબુક',
+                    twitter: 'એક્સ'
+                },
+                final: 'તમારું ગૌરવ શેર કરો. ભાવના ફેલાવો! જય હિન્દ! 🇮🇳'
+            },
+            'pa': { // Punjabi
+                selectionPrompt: 'ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ',
+                intro: {
+                    title: '76 ਸਾਲ ਦੀ ਅਡੋਲ ਭਾਵਨਾ...',
+                    paragraph: 'ਆਜ਼ਾਦੀ ਦੀ ਅਮਰ ਵਿਰਾਸਤ ਦੇ ਗਵਾਹ ਬਣੋ, ਸਾਡੇ ਦਿਲ ਇੱਕਜੁੱਟ ਹੋ ਕੇ ਧੜਕਦੇ ਹਨ।'
+                },
+                cta: {
+                    message: 'ਸਭ ਤੋਂ ਪਹਿਲਾਂ, ਇਸ ਲਿੰਕ \'ਤੇ ਕਲਿੱਕ ਕਰੋ ਅਤੇ ਵਾਪਸ ਆਉਣ ਲਈ ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਦੇ ਬੈਕ ਬਟਨ ਦੀ ਵਰਤੋਂ ਕਰੋ। ਤੁਹਾਡੇ ਹਰ ਕਲਿੱਕ ਨਾਲ ਸਾਡੇ ਵਿਕਾਸ ਲਈ ਫੰਡ ਮਿਲਦਾ ਹੈ ਅਤੇ ਤੁਸੀਂ ਸੱਚਮੁੱਚ ਸਾਡੇ ਭਾਰਤ ਦਾ ਸਮਰਥਨ ਕਰ ਰਹੇ ਹੋ! ਕਿਰਪਾ ਕਰਕੇ ਜਿੰਨੀ ਜਲਦੀ ਹੋ ਸਕੇ ਵਾਪਸ ਆਓ। ਆਪਣੇ ਦੋਸਤਾਂ ਨਾਲ ਵੀ ਸਾਂਝਾ ਕਰੋ!',
+                    button: 'ਭਾਰਤ ਦਾ ਸਮਰਥਨ ਕਰੋ!'
+                },
+                share: {
+                    whatsapp: 'ਵਟਸਐਪ',
+                    facebook: 'ਫੇਸਬੁੱਕ',
+                    twitter: 'ਐਕਸ'
+                },
+                final: 'ਆਪਣਾ ਮਾਣ ਸਾਂਝਾ ਕਰੋ। ਭਾਵਨਾ ਫੈਲਾਓ! ਜੈ ਹਿੰਦ! 🇮🇳'
+            },
+            'mr': { // Marathi
+                selectionPrompt: 'आपली भाषा निवडा',
+                intro: {
+                    title: '76 वर्षांचा अविचल आत्मा...',
+                    paragraph: 'स्वातंत्र्याच्या अमर वारशाचे साक्षीदार व्हा, आपली हृदये एकजुटीने धडकतात.'
+                },
+                cta: {
+                    message: 'प्रथम, या लिंकवर क्लिक करा आणि परत येण्यासाठी तुमच्या ब्राउझरच्या मागील बटणाचा वापर करा. तुम्ही प्रत्येक वेळी क्लिक केल्यास, आमच्या विकासासाठी निधी मिळतो आणि तुम्ही खऱ्या अर्थाने आमच्या भारताला पाठिंबा देत आहात! कृपया शक्य तितक्या लवकर परत या. आपल्या मित्रांनाही शेअर करा!',
+                    button: 'भारताला पाठिंबा द्या!'
+                },
+                share: {
+                    whatsapp: 'व्हॉट्सॲप',
+                    facebook: 'फेसबुक',
+                    twitter: 'एक्स'
+                },
+                final: 'तुमचा अभिमान शेअर करा. भावना पसरवा! जय हिंद! 🇮🇳'
+            }
+            // Add more languages as needed
+        };
+
+        let currentLanguage = 'en'; // Default language for display of selection text
+
+        // --- Language Selection Logic ---
+        languageButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                languageButtons.forEach(btn => btn.classList.remove('selected'));
+                button.classList.add('selected');
+                currentLanguage = button.dataset.lang;
+
+                // Play background music immediately on user interaction
+                bgMusic.volume = 0.4;
+                bgMusic.play().catch(e => console.log("Background music autoplay blocked, trying again on next interaction:", e));
+
+                // Hide language selection and start animation immediately
+                languageSelectionScreen.classList.add('hidden');
+                setTimeout(() => {
+                    languageSelectionScreen.style.display = 'none'; // Remove from layout
+                    mainContainer.style.display = 'flex'; // Make main content visible
+                    startAnimationSequence();
+                }, 200); // Faster fade out for language screen
+            });
+        });
+
+        // Initialize display states and language selection prompt
+        document.addEventListener('DOMContentLoaded', () => {
+            loadingMessage.style.opacity = 0; // Hide loading message
+            setTimeout(() => {
+                loadingMessage.style.display = 'none';
+                languageSelectionScreen.style.display = 'flex'; // Show language selection
+                languageSelectionScreen.classList.add('visible');
+            }, 300); // Faster fade out for initial loading message
+
+            const updateLanguageSelectionPrompt = (langCode) => {
+                const data = languageData[langCode];
+                if (!data) return;
+                // Mixed English and default Kannada for initial prompt
+                languageSelectionScreen.querySelector('h2').innerHTML = `Select Your Language / ${languageData['kn'].selectionPrompt}`;
+            };
+            updateLanguageSelectionPrompt(currentLanguage); // Set initial prompt
+        });
+
+        // --- Update Content Based on Language ---
+        const updateContentLanguage = (langCode) => {
+            const data = languageData[langCode];
+            if (!data) return;
+
+            introTitle.textContent = data.intro.title;
+            introParagraph.textContent = data.intro.paragraph;
+            // Update CTA message text
+            ctaMessage.textContent = data.cta.message;
+            // Update the text for the single CTA button
+            ctaButtonTexts[0].textContent = data.cta.button;
+
+
+            whatsappShare.textContent = data.share.whatsapp;
+            facebookShare.textContent = data.share.facebook;
+            twitterShare.textContent = data.share.twitter;
+
+            // Update share links with final message
+            const shareText = data.final;
+            const pageUrl = encodeURIComponent(window.location.href);
+            whatsappShare.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + ' ' + window.location.href)}`;
+            facebookShare.href = `https://www.facebook.com/sharer/sharer.php?u=${pageUrl}&quote=${encodeURIComponent(shareText)}`;
+            twitterShare.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText + ' ' + window.location.href)}`;
+        };
+
+        // --- Animation Sequence ---
+        const startAnimationSequence = () => {
+            mainContainer.classList.add('active');
+            updateContentLanguage(currentLanguage); // Set selected language for content
+
+            // Phase 1: Intro Text (Faster)
+            setTimeout(() => {
+                introText.classList.add('visible');
+                whooshSound.play();
+            }, 100); // 0.1 sec delay
+
+            // Phase 2: Flag Unfurling (Much Faster)
+            setTimeout(() => {
+                introText.classList.remove('visible'); // Fade out intro text
+                flagContainer.classList.add('visible');
+                whooshSound.play(); // Whoosh for flag reveal
+
+                // Animate stripes individually
+                setTimeout(() => { saffronStripe.classList.add('fade-in'); }, 50);
+                setTimeout(() => { whiteStripe.classList.add('fade-in'); }, 100);
+                setTimeout(() => { greenStripe.classList.add('fade-in'); }, 150);
+                setTimeout(() => { chakra.classList.add('visible'); chimeSound.play(); }, 200); // Chakra appears last
+            }, 1000); // After 1 second from main sequence start
+
+            // Phase 3: Montage (Faster)
+            setTimeout(() => {
+                flagContainer.classList.remove('visible'); // Hide flag for a moment
+                montageContainer.classList.add('visible');
+                whooshSound.play(); // Sound for montage transition
+            }, 2500); // After 2.5 seconds from main sequence start (Montage holds briefly for impact)
+
+            // Phase 4 & 5: Call to Action (Faster)
+            setTimeout(() => {
+                montageContainer.classList.remove('visible');
+                // Flag comes back for CTA, repositioned and smaller
+                flagContainer.classList.add('visible', 'repositioned'); // Add 'repositioned' class
+                
+                ctaContainer.classList.add('visible');
+                chimeSound.play();
+
+            }, 4000); // After 4 seconds from main sequence start
+
+            // Phase 6: Share Options (Faster)
+            setTimeout(() => {
+                shareContainer.classList.add('visible');
+                chimeSound.play(); // Sound for share options
+            }, 4500); // After 4.5 seconds from main sequence start
+        };
+    </script>
+</body>
+</html>
